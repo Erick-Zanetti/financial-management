@@ -8,7 +8,7 @@ import {
 import { ZodError } from 'zod';
 
 const formatZodError = (error: ZodError) => {
-  return error.errors.map((e) => ({
+  return error.issues.map((e) => ({
     field: e.path.join('.'),
     message: e.message,
   }));
@@ -21,7 +21,7 @@ export class FinancialReleaseController {
   }
 
   async findById(req: Request, res: Response): Promise<void> {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const release = await financialReleaseService.findById(id);
 
     if (!release) {
@@ -58,7 +58,7 @@ export class FinancialReleaseController {
   }
 
   async update(req: Request, res: Response): Promise<void> {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const validation = financialReleaseUpdateSchema.safeParse(req.body);
 
     if (!validation.success) {
@@ -77,7 +77,7 @@ export class FinancialReleaseController {
   }
 
   async delete(req: Request, res: Response): Promise<void> {
-    const { id } = req.params;
+    const id = String(req.params.id);
     await financialReleaseService.delete(id);
     res.status(200).send();
   }

@@ -3,14 +3,18 @@ import { FinancialReleaseType, Person } from '../types/financial-release.types.j
 
 export const financialReleaseSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  value: z.number({ required_error: 'Value is required' }),
-  type: z.enum([FinancialReleaseType.R, FinancialReleaseType.E], {
-    required_error: 'Type is required',
-    invalid_type_error: 'Type must be R or E',
+  value: z.number({
+    error: (iss) => (iss.input === undefined ? 'Value is required' : undefined),
   }),
-  person: z.enum([Person.ERICK, Person.JULIA], {
-    required_error: 'Person is required',
-    invalid_type_error: 'Person must be ERICK or JULIA',
+  type: z.enum(FinancialReleaseType, {
+    error: (iss) =>
+      iss.input === undefined ? 'Type is required' : 'Type must be R or E',
+  }),
+  person: z.enum(Person, {
+    error: (iss) =>
+      iss.input === undefined
+        ? 'Person is required'
+        : 'Person must be ERICK or JULIA',
   }),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12),
@@ -20,7 +24,7 @@ export const financialReleaseSchema = z.object({
 export const financialReleaseUpdateSchema = financialReleaseSchema.partial();
 
 export const queryByTypeSchema = z.object({
-  type: z.enum([FinancialReleaseType.R, FinancialReleaseType.E]),
+  type: z.enum(FinancialReleaseType),
   month: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(1).max(12)),
   year: z.string().transform((val) => parseInt(val, 10)).pipe(z.number().int().min(2000).max(2100)),
 });
