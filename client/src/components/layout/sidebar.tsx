@@ -58,7 +58,7 @@ function SidebarContent({ onNavigate, forceExpanded }: { onNavigate?: () => void
                 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                 isActive
                   ? 'bg-sidebar-active/15 text-sidebar-active'
-                  : 'text-sidebar-muted hover:bg-white/[0.08] hover:text-sidebar-foreground',
+                  : 'text-sidebar-muted hover:bg-white/8 hover:text-sidebar-foreground',
                 !expanded && 'justify-center px-0'
               )}
             >
@@ -106,7 +106,7 @@ export function Sidebar() {
       {mobileOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="fixed left-0 top-0 z-50 h-full w-60 flex flex-col bg-sidebar border-r border-white/10 md:hidden animate-in slide-in-from-left duration-300">

@@ -78,7 +78,7 @@ export function AgentPanel() {
             type="button"
             onClick={clear}
             aria-label={t('agentClear')}
-            className="absolute right-12 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            className="absolute right-12 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -151,7 +151,7 @@ export function AgentPanel() {
               placeholder={t('agentPlaceholder')}
               rows={1}
               style={{ maxHeight: MAX_INPUT_HEIGHT }}
-              className="flex-1 resize-none overflow-y-auto rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="flex-1 resize-none overflow-y-auto rounded-md border bg-background px-3 py-2 text-sm outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
             />
             <Button
               size="icon"

@@ -85,7 +85,7 @@ export function TimelineView({ month, year, currentBalance = 0 }: TimelineViewPr
       </CardHeader>
       <CardContent>
         <div className="relative">
-          <div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-primary/40 via-primary/20 to-transparent" />
+          <div className="absolute left-4 top-0 bottom-0 w-px bg-linear-to-b from-primary/40 via-primary/20 to-transparent" />
 
           <div className="space-y-4">
             {currentBalance > 0 && (

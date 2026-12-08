@@ -79,7 +79,7 @@ export function PieChart({ data }: PieChartProps) {
           {items.map((item, index) => (
             <div key={item.id || index} className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <div
-                className="h-2.5 w-2.5 rounded-sm flex-shrink-0"
+                className="h-2.5 w-2.5 rounded-sm shrink-0"
                 style={{ backgroundColor: COLORS[index % COLORS.length] }}
               />
               <span className="truncate max-w-[120px]">{item.name}</span>

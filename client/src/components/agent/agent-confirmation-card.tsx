@@ -117,7 +117,7 @@ export function AgentConfirmationCard({
       <div className="bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
         {titleKey ? t(titleKey) : confirmation.name}
       </div>
-      <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-0.5 px-3 py-2 text-xs">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 px-3 py-2 text-xs">
         {rows.map((row) => (
           <div key={row.label} className="contents">
             <dt className="text-muted-foreground">{row.label}</dt>

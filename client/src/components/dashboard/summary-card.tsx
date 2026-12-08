@@ -44,8 +44,8 @@ export function SummaryCard({
     variant === 'income'
       ? 'gradient-emerald-subtle'
       : variant === 'expense'
-        ? 'bg-gradient-to-br from-red-500/5 to-red-600/[0.03]'
-        : 'bg-gradient-to-br from-primary/5 to-cyan-500/[0.03]';
+        ? 'bg-linear-to-br from-red-500/5 to-red-600/3'
+        : 'bg-linear-to-br from-primary/5 to-cyan-500/3';
 
   const cmpValue = comparisonValue ?? value;
   const cmpPrevious = comparisonPreviousValue ?? previousValue;
