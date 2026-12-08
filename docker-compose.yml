@@ -1,6 +1,6 @@
 services:
   mongodb-fm:
-    image: mongo:7.0.5
+    image: mongo:7.0.48
     container_name: financial-management_mongodb
     restart: unless-stopped
     volumes:
