@@ -1,9 +1,13 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useSyncExternalStore } from 'react';
 import translations, { Language, TranslationKey } from '@/lib/translations';
-
-type Currency = 'BRL' | 'USD';
+import {
+  Currency,
+  DEFAULT_SETTINGS,
+  readStoredSettings,
+  StoredSettings,
+} from '@/lib/settings-storage';
 
 interface SettingsContextValue {
   language: Language;
@@ -27,46 +31,43 @@ const monthKeys: TranslationKey[] = [
   'monthSep', 'monthOct', 'monthNov', 'monthDec',
 ];
 
+function loadSettings(): StoredSettings {
+  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
+  return readStoredSettings(window.localStorage.getItem(STORAGE_KEY));
+}
+
+const subscribeNothing = () => () => {};
+
+/**
+ * false on the server and during hydration, true afterwards. The app depends on
+ * localStorage-backed settings, so nothing is rendered until the client has taken over
+ * (same as before), which also lets descendants read localStorage in lazy initialisers.
+ */
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(subscribeNothing, () => true, () => false);
+}
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>('pt');
-  const [currency, setCurrencyState] = useState<Currency>('BRL');
-  const [mounted, setMounted] = useState(false);
+  // The initialiser re-runs on the client, where it reads localStorage; until then the
+  // provider renders nothing, so the server/client difference never reaches the markup.
+  const [settings, setSettings] = useState<StoredSettings>(loadSettings);
+  const { language, currency } = settings;
+  const hydrated = useIsHydrated();
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.language === 'pt' || parsed.language === 'en') {
-          setLanguageState(parsed.language);
-        }
-        if (parsed.currency === 'BRL' || parsed.currency === 'USD') {
-          setCurrencyState(parsed.currency);
-        }
-      }
-    } catch {}
-    setMounted(true);
+  const update = useCallback((next: StoredSettings) => {
+    setSettings(next);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   }, []);
 
-  const persist = useCallback((lang: Language, cur: Currency) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ language: lang, currency: cur }));
-  }, []);
+  const setLanguage = useCallback(
+    (lang: Language) => update({ ...settings, language: lang }),
+    [settings, update],
+  );
 
-  const setLanguage = useCallback((lang: Language) => {
-    setLanguageState(lang);
-    setCurrencyState((cur) => {
-      persist(lang, cur);
-      return cur;
-    });
-  }, [persist]);
-
-  const setCurrency = useCallback((cur: Currency) => {
-    setCurrencyState(cur);
-    setLanguageState((lang) => {
-      persist(lang, cur);
-      return lang;
-    });
-  }, [persist]);
+  const setCurrency = useCallback(
+    (cur: Currency) => update({ ...settings, currency: cur }),
+    [settings, update],
+  );
 
   const t = useCallback((key: TranslationKey): string => {
     return translations[language][key] ?? key;
@@ -119,7 +120,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     formatDisplayValue,
   }), [language, currency, setLanguage, setCurrency, t, formatCurrencyFn, parseCurrencyFn, getMonthLabel, formatDisplayValue]);
 
-  if (!mounted) {
+  if (!hydrated) {
     return null;
   }
 

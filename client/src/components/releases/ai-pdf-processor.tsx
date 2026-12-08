@@ -29,6 +29,8 @@ interface ReviewSubcategory {
   displayValue: string;
 }
 
+const ACCEPTED_TYPES = ['text/csv', 'text/plain', 'application/vnd.ms-excel'];
+
 export function AiPdfProcessor({
   onAccept,
   onBack,
@@ -46,8 +48,6 @@ export function AiPdfProcessor({
   const [subcategories, setSubcategories] = useState<ReviewSubcategory[]>([]);
   const [report, setReport] = useState('');
   const copyRef = useRef<HTMLTextAreaElement>(null);
-
-  const ACCEPTED_TYPES = ['text/csv', 'text/plain', 'application/vnd.ms-excel'];
 
   const handleFile = useCallback((file: File) => {
     if (!ACCEPTED_TYPES.includes(file.type) && !file.name.endsWith('.csv')) {

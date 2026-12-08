@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Plus, Pencil, Trash2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -124,6 +124,10 @@ export default function CategoriasPage() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: emptyFormValues,
+  });
+  const [allowSubcategories, dashboardSplitBySubcategories, aiClassificationEnabled] = useWatch({
+    control: form.control,
+    name: ['allowSubcategories', 'dashboardSplitBySubcategories', 'aiClassificationEnabled'],
   });
 
   const handleAdd = () => {
@@ -544,7 +548,7 @@ export default function CategoriasPage() {
                 )}
               />
 
-              {form.watch('allowSubcategories') && (
+              {allowSubcategories && (
                 <FormField
                   control={form.control}
                   name="subcategoryMode"
@@ -574,7 +578,7 @@ export default function CategoriasPage() {
                 />
               )}
 
-              {form.watch('allowSubcategories') && (
+              {allowSubcategories && (
                 <FormField
                   control={form.control}
                   name="dashboardSplitBySubcategories"
@@ -596,8 +600,8 @@ export default function CategoriasPage() {
                 />
               )}
 
-              {form.watch('allowSubcategories') &&
-                form.watch('dashboardSplitBySubcategories') && (
+              {allowSubcategories &&
+                dashboardSplitBySubcategories && (
                 <FormField
                   control={form.control}
                   name="dashboardFallbackCategory"
@@ -648,7 +652,7 @@ export default function CategoriasPage() {
                 />
               )}
 
-              {form.watch('allowSubcategories') && isAiGloballyEnabled && (
+              {allowSubcategories && isAiGloballyEnabled && (
                 <FormField
                   control={form.control}
                   name="allowAiIntegration"
@@ -696,7 +700,7 @@ export default function CategoriasPage() {
                     )}
                   />
 
-                  {form.watch('aiClassificationEnabled') && (
+                  {aiClassificationEnabled && (
                     <>
                       <FormField
                         control={form.control}

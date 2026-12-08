@@ -111,18 +111,14 @@ async function streamAgentEvents(
 
 export function useAgentChat(errorMessage: string) {
   const queryClient = useQueryClient();
-  const initial = useRef<StoredState | null>(null);
-  if (initial.current === null) {
-    initial.current = loadStored();
-  }
-  const [display, setDisplay] = useState<DisplayEntry[]>(
-    initial.current.display,
-  );
+  // Lazy state initialiser: localStorage is read once, on mount.
+  const [initial] = useState<StoredState>(loadStored);
+  const [display, setDisplay] = useState<DisplayEntry[]>(initial.display);
   const [sending, setSending] = useState(false);
   const [pendingConfirmation, setPendingConfirmation] =
     useState<PendingConfirmation | null>(null);
-  const historyRef = useRef<ChatMessage[]>(initial.current.history);
-  const displayRef = useRef<DisplayEntry[]>(initial.current.display);
+  const historyRef = useRef<ChatMessage[]>(initial.history);
+  const displayRef = useRef<DisplayEntry[]>(initial.display);
 
   const persist = useCallback(() => {
     try {

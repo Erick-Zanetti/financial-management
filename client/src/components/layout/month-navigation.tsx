@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { writeCurrentBalance } from '@/lib/current-balance-storage';
 import { useMonthNavigation } from '@/hooks/use-month-navigation';
 import { useMonth, ViewTab } from '@/providers/month-provider';
 import { useSettings } from '@/providers/settings-provider';
@@ -16,40 +17,19 @@ import { FloatingInput } from '@/components/ui/floating-input';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-const CURRENT_BALANCE_KEY = 'financial-management-current-balance';
-
 export function MonthNavigation() {
   const { months, currentYear, currentMonth, currentIndex, navigateToMonth } = useMonthNavigation();
-  const { activeTab, setActiveTab, setCurrentBalance } = useMonth();
-  const { getMonthLabel, t, formatDisplayValue, parseCurrency } = useSettings();
+  const { activeTab, setActiveTab, currentBalance, setCurrentBalance } = useMonth();
+  const { currency, getMonthLabel, t, formatDisplayValue, parseCurrency } = useSettings();
 
   const now = new Date();
-  const nowMonth = now.getMonth() + 1;
-  const nowYear = now.getFullYear();
-  const isCurrentMonth = currentMonth === nowMonth && currentYear === nowYear;
+  const isCurrentMonth = currentMonth === now.getMonth() + 1 && currentYear === now.getFullYear();
 
-  const [displayBalance, setDisplayBalance] = useState('');
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(CURRENT_BALANCE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.month === nowMonth && parsed.year === nowYear) {
-          setDisplayBalance(formatDisplayValue(parsed.value));
-          setCurrentBalance(parsed.value);
-        } else {
-          localStorage.removeItem(CURRENT_BALANCE_KEY);
-          setDisplayBalance('');
-          setCurrentBalance(0);
-        }
-      }
-    } catch {
-      setDisplayBalance('');
-      setCurrentBalance(0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formatDisplayValue]);
+  // Text being typed, tied to the currency it was typed in. Until the user types (or after
+  // the currency changes) the field shows the stored balance formatted for the currency.
+  const [draft, setDraft] = useState<{ text: string; currency: string } | null>(null);
+  const displayBalance =
+    draft && draft.currency === currency ? draft.text : formatDisplayValue(currentBalance);
 
   const monthValue = `${currentYear}-${currentMonth}`;
 
@@ -125,13 +105,10 @@ export function MonthNavigation() {
             value={displayBalance}
             onChange={(e) => {
               const raw = e.target.value;
-              setDisplayBalance(raw);
+              setDraft({ text: raw, currency });
               const numeric = parseCurrency(raw);
               setCurrentBalance(numeric);
-              localStorage.setItem(
-                CURRENT_BALANCE_KEY,
-                JSON.stringify({ month: nowMonth, year: nowYear, value: numeric })
-              );
+              writeCurrentBalance(numeric);
             }}
             className="flex-1"
           />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch, Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -77,7 +77,39 @@ function SubcategorySummary({
   );
 }
 
-export function ReleaseDialog({
+/**
+ * Every time the sheet opens, the body is remounted (new key) so the form and all local
+ * state start from the release being edited (or blank), via initial state instead of a
+ * reset effect. The body stays mounted while closed so the exit animation keeps its content.
+ */
+export function ReleaseDialog(props: ReleaseDialogProps) {
+  const [session, setSession] = useState(0);
+  const [wasOpen, setWasOpen] = useState(props.open);
+  if (props.open !== wasOpen) {
+    setWasOpen(props.open);
+    if (props.open) setSession((n) => n + 1);
+  }
+  return <ReleaseDialogBody key={session} {...props} />;
+}
+
+function formValuesFor(release: FinancialRelease | null | undefined) {
+  if (!release) {
+    return { name: '', value: 0, day: 1, category: '', observations: '', subcategories: [] };
+  }
+  return {
+    name: release.name,
+    value: release.value,
+    day: release.day,
+    category: release.category?.id || '',
+    observations: release.observations || '',
+    subcategories: (release.subcategories ?? []).map((s) => ({
+      category: s.category?.id ?? '',
+      value: s.value,
+    })),
+  };
+}
+
+function ReleaseDialogBody({
   open,
   onOpenChange,
   type,
@@ -88,8 +120,10 @@ export function ReleaseDialog({
   const isEditing = !!release;
   const createMutation = useCreateRelease();
   const updateMutation = useUpdateRelease();
-  const [displayValue, setDisplayValue] = useState('');
   const { t, getMonthLabel, formatDisplayValue } = useSettings();
+  const [displayValue, setDisplayValue] = useState(() =>
+    release ? formatDisplayValue(release.value) : '',
+  );
   const { data: allCategories = [] } = useCategories();
   const { data: systemConfig } = useSystemConfig();
   const categories = useMemo(
@@ -118,14 +152,7 @@ export function ReleaseDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: '',
-      value: 0,
-      day: 1,
-      category: '',
-      observations: '',
-      subcategories: [],
-    },
+    defaultValues: formValuesFor(release),
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -133,8 +160,8 @@ export function ReleaseDialog({
     name: 'subcategories',
   });
 
-  const selectedCategoryId = form.watch('category');
-  const watchedSubcategories = form.watch('subcategories');
+  const selectedCategoryId = useWatch({ control: form.control, name: 'category' });
+  const watchedSubcategories = useWatch({ control: form.control, name: 'subcategories' });
   const selectedCategory = allCategories.find((c) => c.id === selectedCategoryId);
 
   const directCategories = useMemo(() => {
@@ -165,15 +192,18 @@ export function ReleaseDialog({
   }, [categories, childCategories, selectedCategoryId]);
 
   const canCreateInline = (selectedCategory?.parents?.length ?? 0) === 0;
-  // Ref, not state: the AI accept auto-submits in the same tick, so a state
-  // update would not be visible to onSubmit yet.
-  const pendingAiReportRef = useRef<string | null>(null);
+  // Report of an accepted AI analysis, sent along with the release. The AI accept also
+  // auto-submits in the same tick, so it passes the report explicitly (state is not
+  // updated yet); a later manual submit (e.g. after fixing a validation error) uses state.
+  const [pendingAiReport, setPendingAiReport] = useState<string | null>(null);
   const savedReportRef = useRef<HTMLTextAreaElement>(null);
   const createCategoryMutation = useCreateCategory();
   const [creatingSubIndex, setCreatingSubIndex] = useState<number | null>(null);
   const [newSubName, setNewSubName] = useState('');
   // Modo "single": uma sub opcional, sem valor (o valor gravado é o total).
-  const [singleSubId, setSingleSubId] = useState('');
+  const [singleSubId, setSingleSubId] = useState(
+    () => release?.subcategories?.[0]?.category?.id ?? '',
+  );
   const [creatingSingle, setCreatingSingle] = useState(false);
 
   const createSubInline = async (): Promise<string | null> => {
@@ -215,46 +245,11 @@ export function ReleaseDialog({
     selectedCategory?.allowAiIntegration === true &&
     systemConfig?.aiIntegrationEnabled === true;
 
-  const [subDisplayValues, setSubDisplayValues] = useState<string[]>([]);
+  const [subDisplayValues, setSubDisplayValues] = useState<string[]>(() =>
+    (release?.subcategories ?? []).map((s) => formatDisplayValue(s.value)),
+  );
 
-  useEffect(() => {
-    if (open) {
-      setAiViewActive(false);
-      setAiProcessing(false);
-      pendingAiReportRef.current = null;
-      setCreatingSingle(false);
-      setSingleSubId(release?.subcategories?.[0]?.category?.id ?? '');
-      if (release) {
-        const subs = release.subcategories ?? [];
-        form.reset({
-          name: release.name,
-          value: release.value,
-          day: release.day,
-          category: release.category?.id || '',
-          observations: release.observations || '',
-          subcategories: subs.map((s) => ({
-            category: s.category?.id ?? '',
-            value: s.value,
-          })),
-        });
-        setDisplayValue(formatDisplayValue(release.value));
-        setSubDisplayValues(subs.map((s) => formatDisplayValue(s.value)));
-      } else {
-        form.reset({
-          name: '',
-          value: 0,
-          day: 1,
-          category: '',
-          observations: '',
-          subcategories: [],
-        });
-        setDisplayValue('');
-        setSubDisplayValues([]);
-      }
-    }
-  }, [open, release, form, formatDisplayValue]);
-
-  const onSubmit = async (values: FormValues) => {
+  const submit = async (values: FormValues, aiReport: string | null) => {
     const subcategories = !showSubcategories
       ? undefined
       : singleSubMode
@@ -278,9 +273,7 @@ export function ReleaseDialog({
         month,
         year,
         subcategories,
-        ...(pendingAiReportRef.current !== null
-          ? { aiReport: pendingAiReportRef.current }
-          : {}),
+        ...(aiReport !== null ? { aiReport } : {}),
       };
       if (isEditing && release?.id) {
         await updateMutation.mutateAsync({ id: release.id, data: payload });
@@ -294,6 +287,8 @@ export function ReleaseDialog({
       toast.error(t('saveFailed'));
     }
   };
+
+  const onSubmit = (values: FormValues) => submit(values, pendingAiReport);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
@@ -311,7 +306,7 @@ export function ReleaseDialog({
     subcategories: Array<{ categoryId: string; name: string; value: number }>;
     report: string;
   }) => {
-    pendingAiReportRef.current = result.report;
+    setPendingAiReport(result.report);
     form.setValue('value', result.total);
     form.setValue(
       'subcategories',
@@ -321,7 +316,7 @@ export function ReleaseDialog({
     setSubDisplayValues(result.subcategories.map((s) => formatDisplayValue(s.value)));
     setAiViewActive(false);
 
-    await form.handleSubmit(onSubmit)();
+    await form.handleSubmit((values) => submit(values, result.report))();
   };
 
   return (

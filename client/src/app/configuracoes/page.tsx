@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
@@ -34,17 +34,20 @@ export default function ConfiguracoesPage() {
   const [aiOutputLanguage, setAiOutputLanguage] = useState('pt');
   const [agentModel, setAgentModel] = useState('');
 
-  useEffect(() => {
-    if (systemConfig) {
-      setAiEnabled(systemConfig.aiIntegrationEnabled);
-      setOpenRouterToken(systemConfig.openRouterToken);
-      setTokenTouched(false);
-      setAiCustomPrompt(systemConfig.aiCustomPrompt);
-      setAiModel(systemConfig.aiModel);
-      setAiOutputLanguage(systemConfig.aiOutputLanguage);
-      setAgentModel(systemConfig.agentModel ?? '');
-    }
-  }, [systemConfig]);
+  // Re-sync the form whenever the query hands over a new config object (first load and
+  // refetch after saving), adjusting state during render instead of in an effect:
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [syncedConfig, setSyncedConfig] = useState<typeof systemConfig>(undefined);
+  if (systemConfig && systemConfig !== syncedConfig) {
+    setSyncedConfig(systemConfig);
+    setAiEnabled(systemConfig.aiIntegrationEnabled);
+    setOpenRouterToken(systemConfig.openRouterToken);
+    setTokenTouched(false);
+    setAiCustomPrompt(systemConfig.aiCustomPrompt);
+    setAiModel(systemConfig.aiModel);
+    setAiOutputLanguage(systemConfig.aiOutputLanguage);
+    setAgentModel(systemConfig.agentModel ?? '');
+  }
 
   const handleSaveAiConfig = async () => {
     if (aiEnabled && tokenTouched && !openRouterToken.trim()) {
