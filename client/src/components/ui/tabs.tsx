@@ -22,16 +22,33 @@ const TabsList = React.forwardRef<
 ))
 TabsList.displayName = TabsPrimitive.List.displayName
 
+// @radix-ui/react-tabs >= 1.2 calls `focus()` on the trigger during mousedown, and Chrome
+// then matches :focus-visible, so a plain mouse click drew the keyboard focus ring (it did
+// not with 1.1). Mark pointer-initiated focus and only draw the ring for keyboard focus.
+const POINTER_FOCUS = "pointerFocus"
+
 const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
+>(({ className, onMouseDown, onKeyDown, onBlur, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-hidden [&:focus-visible:not([data-pointer-focus])]:ring-2 [&:focus-visible:not([data-pointer-focus])]:ring-ring [&:focus-visible:not([data-pointer-focus])]:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
       className
     )}
+    onMouseDown={(event) => {
+      event.currentTarget.dataset[POINTER_FOCUS] = ""
+      onMouseDown?.(event)
+    }}
+    onKeyDown={(event) => {
+      delete event.currentTarget.dataset[POINTER_FOCUS]
+      onKeyDown?.(event)
+    }}
+    onBlur={(event) => {
+      delete event.currentTarget.dataset[POINTER_FOCUS]
+      onBlur?.(event)
+    }}
     {...props}
   />
 ))

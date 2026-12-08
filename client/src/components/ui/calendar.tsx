@@ -16,10 +16,14 @@ function Calendar({
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      // "around" renders the previous/next buttons inside each month, next to its caption.
+      // With the default layout v9+/v10 put them in a separate <nav> outside the month, so
+      // the absolute positioning below no longer anchors them to the caption row.
+      navLayout="around"
       className={cn("p-3", className)}
       classNames={{
         months: "flex flex-col sm:flex-row gap-2",
-        month: "flex flex-col gap-4",
+        month: "relative flex flex-col gap-4",
         month_caption: "flex justify-center pt-1 relative items-center h-7",
         caption_label: "text-sm font-medium",
         nav: "flex items-center gap-1",

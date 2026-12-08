@@ -473,7 +473,7 @@ export default function CategoriasPage() {
               />
 
               <div className="space-y-2 rounded-lg border p-3">
-                <span className="text-sm font-medium">{t('hierarchySection')}</span>
+                <span className="block text-sm font-medium">{t('hierarchySection')}</span>
                 {editingHasChildren ? (
                   <p className="text-xs text-muted-foreground">
                     {t('categoryWithChildrenNoParent')}
@@ -676,7 +676,7 @@ export default function CategoriasPage() {
 
               {isAiGloballyEnabled && (
                 <div className="space-y-3 rounded-lg border p-3">
-                  <span className="text-sm font-medium">
+                  <span className="block text-sm font-medium">
                     {t('aiClassificationSection')}
                   </span>
 
