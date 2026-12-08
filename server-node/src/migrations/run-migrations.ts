@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { Category } from '../models/category.model';
 import { FinancialRelease } from '../models/financial-release.model';
 import { SystemConfig } from '../models/system-config.model';
@@ -243,7 +244,7 @@ async function migrateCategoryHierarchy(): Promise<void> {
   // releases, false otherwise. Must run before any generic backfill of the
   // field (the guard is its absence).
   const directIds = (await FinancialRelease.distinct('category')).filter(
-    (id) => id != null,
+    (id): id is Types.ObjectId => id != null,
   );
   const directResult = await Category.updateMany(
     { allowDirectEntry: { $exists: false }, _id: { $in: directIds } },

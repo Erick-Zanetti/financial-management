@@ -12,7 +12,7 @@ export class CategoryController {
   }
 
   async findById(req: Request, res: Response): Promise<void> {
-    const category = await categoryService.findById(req.params.id);
+    const category = await categoryService.findById(String(req.params.id));
 
     if (!category) {
       res.status(404).json({ message: 'Category not found' });
@@ -30,7 +30,7 @@ export class CategoryController {
 
   async update(req: Request, res: Response): Promise<void> {
     const data = updateCategorySchema.parse(req.body);
-    const category = await categoryService.update(req.params.id, data);
+    const category = await categoryService.update(String(req.params.id), data);
 
     if (!category) {
       res.status(404).json({ message: 'Category not found' });
@@ -41,7 +41,7 @@ export class CategoryController {
   }
 
   async delete(req: Request, res: Response): Promise<void> {
-    const deleted = await categoryService.delete(req.params.id);
+    const deleted = await categoryService.delete(String(req.params.id));
 
     if (!deleted) {
       res.status(404).json({ message: 'Category not found' });

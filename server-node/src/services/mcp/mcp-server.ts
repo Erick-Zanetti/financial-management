@@ -3,14 +3,8 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { actionRegistry } from '../../actions';
-
-// Same TS2589 workaround used in actions/registry.ts.
-const toJsonSchema = zodToJsonSchema as unknown as (
-  schema: z.ZodTypeAny,
-) => Record<string, unknown>;
+import { toJsonSchema } from '../../actions/registry';
 
 export function createMcpServer(): Server {
   const server = new Server(

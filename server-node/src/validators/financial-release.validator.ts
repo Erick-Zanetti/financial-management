@@ -13,8 +13,8 @@ const subcategorySchema = z.object({
 const baseFinancialReleaseSchema = z.object({
   name: z.string().min(1, 'Name is required').max(200),
   value: z.number().positive('Value must be positive'),
-  type: z.nativeEnum(FinancialReleaseType, {
-    errorMap: () => ({ message: 'Type must be R (Receipt) or E (Expense)' }),
+  type: z.enum(FinancialReleaseType, {
+    error: 'Type must be R (Receipt) or E (Expense)',
   }),
   category: z.string().min(1, 'Category is required'),
   person: z.string().optional(),

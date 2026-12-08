@@ -45,7 +45,7 @@ class AiController {
       aiOutputLanguage: config.aiOutputLanguage || 'pt',
       aiCustomPrompt: config.aiCustomPrompt || '',
       aiCategories: buildCategoryConfigs(categories),
-      refundCategory: { id: refundCategory.id, name: refundCategory.name },
+      refundCategory: { id: String(refundCategory._id), name: refundCategory.name },
     });
 
     res.json(result);

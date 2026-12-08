@@ -1,12 +1,16 @@
 import { z } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { AppAction } from './action.types';
 import { AppError } from '../middlewares/error-handler.middleware';
 
-// zod-to-json-schema's deep generic inference blows TS2589 on ZodTypeAny inputs
-const toJsonSchema = zodToJsonSchema as unknown as (
-  schema: z.ZodTypeAny,
-) => Record<string, unknown>;
+// Tool parameters describe what callers send, so use the input side of the
+// schema (fields with defaults stay optional) and the widely supported draft-7.
+export function toJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
+  return z.toJSONSchema(schema, {
+    target: 'draft-7',
+    io: 'input',
+    unrepresentable: 'any',
+  }) as Record<string, unknown>;
+}
 
 export interface OpenAiTool {
   type: 'function';

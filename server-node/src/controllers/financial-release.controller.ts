@@ -15,7 +15,7 @@ export class FinancialReleaseController {
   }
 
   async findById(req: Request, res: Response): Promise<void> {
-    const release = await financialReleaseService.findById(req.params.id);
+    const release = await financialReleaseService.findById(String(req.params.id));
 
     if (!release) {
       res.status(404).json({ message: 'Financial release not found' });
@@ -75,7 +75,7 @@ export class FinancialReleaseController {
 
   async update(req: Request, res: Response): Promise<void> {
     const data = updateFinancialReleaseSchema.parse(req.body);
-    const release = await financialReleaseService.update(req.params.id, data);
+    const release = await financialReleaseService.update(String(req.params.id), data);
 
     if (!release) {
       res.status(404).json({ message: 'Financial release not found' });
@@ -86,7 +86,7 @@ export class FinancialReleaseController {
   }
 
   async delete(req: Request, res: Response): Promise<void> {
-    const deleted = await financialReleaseService.delete(req.params.id);
+    const deleted = await financialReleaseService.delete(String(req.params.id));
 
     if (!deleted) {
       res.status(404).json({ message: 'Financial release not found' });
