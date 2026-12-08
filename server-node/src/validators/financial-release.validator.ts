@@ -3,7 +3,7 @@ import { FinancialReleaseType } from '../types/financial-release.types';
 
 export const objectIdSchema = z
   .string()
-  .regex(/^[0-9a-fA-F]{24}$/, 'Invalid ObjectId');
+  .regex(/^[0-9a-fA-F]{24}$/, 'ID inválido');
 
 const subcategorySchema = z.object({
   category: objectIdSchema,
@@ -11,12 +11,12 @@ const subcategorySchema = z.object({
 });
 
 const baseFinancialReleaseSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(200),
-  value: z.number().positive('Value must be positive'),
+  name: z.string().min(1, 'Nome é obrigatório').max(200),
+  value: z.number().positive('Valor deve ser maior que zero'),
   type: z.enum(FinancialReleaseType, {
-    error: 'Type must be R (Receipt) or E (Expense)',
+    error: 'Tipo deve ser R (receita) ou E (despesa)',
   }),
-  category: z.string().min(1, 'Category is required'),
+  category: z.string().min(1, 'Categoria é obrigatória'),
   person: z.string().optional(),
   year: z.number().int().min(2000).max(2100),
   month: z.number().int().min(1).max(12),
@@ -34,7 +34,7 @@ export const createFinancialReleaseSchema = baseFinancialReleaseSchema.refine(
     return sum <= data.value + 0.01;
   },
   {
-    message: 'Subcategory values must not exceed the release total',
+    message: 'A soma das subcategorias não pode passar do total do lançamento',
     path: ['subcategories'],
   },
 );

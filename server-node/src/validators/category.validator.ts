@@ -14,12 +14,12 @@ const baseCategorySchema = z.object({
   dashboardSplitBySubcategories: z.boolean().optional().default(false),
   dashboardFallbackCategory: z
     .string()
-    .regex(/^[0-9a-fA-F]{24}$/, 'Invalid ObjectId')
+    .regex(/^[0-9a-fA-F]{24}$/, 'ID inválido')
     .nullable()
     .optional()
     .default(null),
   parents: z
-    .array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ObjectId'))
+    .array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID inválido'))
     .max(5)
     .optional()
     .default([]),
@@ -34,7 +34,7 @@ function validateParentsDuplicates(
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['parents'],
-      message: 'Duplicate parent categories',
+      message: 'Categorias pai duplicadas',
     });
   }
 }
@@ -48,7 +48,7 @@ export const createCategorySchema = baseCategorySchema.superRefine(
           code: z.ZodIssueCode.custom,
           path: ['dashboardSplitBySubcategories'],
           message:
-            'dashboardSplitBySubcategories requires allowSubcategories',
+            'Separar por subcategorias no dashboard exige permitir subcategorias',
         });
       }
       // dashboardFallbackCategory é opcional: vazio = a própria categoria.
@@ -66,7 +66,7 @@ export const updateCategorySchema = baseCategorySchema
           code: z.ZodIssueCode.custom,
           path: ['dashboardSplitBySubcategories'],
           message:
-            'dashboardSplitBySubcategories requires allowSubcategories',
+            'Separar por subcategorias no dashboard exige permitir subcategorias',
         });
       }
     }
