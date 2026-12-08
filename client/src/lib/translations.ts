@@ -111,6 +111,10 @@ export const pt = {
   // Observations
   observations: 'Observações',
   maxCharsObservations: 'Máximo 200 caracteres',
+  maxChars50: 'Máximo 50 caracteres',
+  maxChars2000: 'Máximo 2000 caracteres',
+  invalidValue: 'Valor inválido',
+  invalidOption: 'Opção inválida',
 
   // Clone
   clone: 'Clonar',
@@ -351,6 +355,10 @@ export const en: Record<keyof typeof pt, string> = {
   // Observations
   observations: 'Observations',
   maxCharsObservations: 'Maximum 200 characters',
+  maxChars50: 'Maximum 50 characters',
+  maxChars2000: 'Maximum 2000 characters',
+  invalidValue: 'Invalid value',
+  invalidOption: 'Invalid option',
 
   // Clone
   clone: 'Clone',

@@ -85,15 +85,15 @@ export default function CategoriasPage() {
 
   const formSchema = z
     .object({
-      name: z.string().min(1, t('categoryNameRequired')).max(50),
+      name: z.string().min(1, t('categoryNameRequired')).max(50, t('maxChars50')),
       type: z.nativeEnum(CategoryType, { message: t('categoryTypeRequired') }),
       allowSubcategories: z.boolean(),
-      subcategoryMode: z.enum(['multi', 'single']),
+      subcategoryMode: z.enum(['multi', 'single'], { error: t('invalidOption') }),
       allowAiIntegration: z.boolean(),
-      description: z.string().max(200),
+      description: z.string().max(200, t('maxCharsObservations')),
       aiClassificationEnabled: z.boolean(),
       aiKeywordsText: z.string(),
-      aiPrompt: z.string().max(2000),
+      aiPrompt: z.string().max(2000, t('maxChars2000')),
       dashboardSplitBySubcategories: z.boolean(),
       dashboardFallbackCategory: z.string(),
       allowDirectEntry: z.boolean(),

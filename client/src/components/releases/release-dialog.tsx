@@ -136,13 +136,13 @@ function ReleaseDialogBody({
 
   const subcategorySchema = z.object({
     category: z.string().min(1, t('categoryRequired')),
-    value: z.number(),
+    value: z.number({ error: t('invalidValue') }),
   });
 
   const formSchema = z.object({
     name: z.string().min(1, t('descriptionRequired')).max(30, t('maxChars')),
-    value: z.number().min(0.01, t('valueMustBePositive')),
-    day: z.number().min(1, t('invalidDay')).max(31, t('invalidDay')),
+    value: z.number({ error: t('invalidValue') }).min(0.01, t('valueMustBePositive')),
+    day: z.number({ error: t('invalidDay') }).min(1, t('invalidDay')).max(31, t('invalidDay')),
     category: z.string().min(1, t('categoryRequired')),
     observations: z.string().max(200, t('maxCharsObservations')),
     subcategories: z.array(subcategorySchema),
