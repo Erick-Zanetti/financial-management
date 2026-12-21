@@ -1,9 +1,7 @@
+/** The app's own AI settings; LLM provider settings live under /llm-settings. */
 export interface ISystemConfig {
   id?: string;
   aiIntegrationEnabled: boolean;
-  openRouterToken: string;
   aiCustomPrompt: string;
-  aiModel: string;
   aiOutputLanguage: string;
-  agentModel: string;
 }

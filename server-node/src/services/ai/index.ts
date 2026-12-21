@@ -57,8 +57,8 @@ class AiService {
     }
 
     const classifications = await classifyExpenses(preprocessed.expense_rows, {
-      openRouterToken: config.openRouterToken,
-      aiModel: config.aiModel,
+      client: config.llm.client,
+      model: config.llm.model,
       customPrompt: config.aiCustomPrompt || '',
       categories,
     });

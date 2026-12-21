@@ -1,3 +1,5 @@
+import { LlmClient } from '../llm/llm.types';
+
 export interface CategoryConfig {
   id: string;
   slug: string;
@@ -71,8 +73,8 @@ export interface AggregatedResult {
 }
 
 export interface AiConfig {
-  openRouterToken: string;
-  aiModel: string;
+  /** The active provider's client and the model of the classification task. */
+  llm: { client: LlmClient; model: string };
   aiOutputLanguage: string;
   aiCustomPrompt: string;
   aiCategories: CategoryConfig[];

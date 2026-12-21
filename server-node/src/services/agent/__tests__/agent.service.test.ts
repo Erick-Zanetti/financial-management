@@ -1,10 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('../openrouter-client', () => ({ streamChatCompletion: vi.fn() }));
-vi.mock('../../system-config.service', () => ({
-  systemConfigService: {
-    get: vi.fn(),
-  },
+vi.mock('../../llm-settings/llm-settings.service', () => ({
+  llmSettingsService: { clientFor: vi.fn() },
 }));
 vi.mock('../../financial-release.service', () => ({
   financialReleaseService: {
@@ -21,10 +18,23 @@ vi.mock('../../category.service', () => ({
   categoryService: { findAll: vi.fn().mockResolvedValue([]) },
 }));
 
-import { streamChatCompletion } from '../openrouter-client';
-import { systemConfigService } from '../../system-config.service';
+import { llmSettingsService } from '../../llm-settings/llm-settings.service';
 import { agentService } from '../agent.service';
 import { AgentEvent } from '../agent.types';
+import { ChatRequest, LlmStreamEvent, LlmToolCall } from '../../llm/llm.types';
+import { MissingApiKeyError } from '../../llm/llm-errors';
+
+/** One model answer per call, in the shape the agent reads from the stream. */
+const streamChatCompletion = vi.fn<
+  (req: ChatRequest) => Promise<{ content: string; toolCalls: LlmToolCall[] }>
+>();
+
+async function* streamChat(req: ChatRequest): AsyncGenerator<LlmStreamEvent> {
+  const { content, toolCalls } = await streamChatCompletion(req);
+  if (content) yield { type: 'text', text: content };
+  if (toolCalls.length > 0) yield { type: 'tool_calls', toolCalls };
+  yield { type: 'finish', reason: toolCalls.length > 0 ? 'tool_calls' : 'stop', costUsd: null };
+}
 
 function collectEvents() {
   const events: AgentEvent[] = [];
@@ -39,9 +49,11 @@ const toolCall = (id: string, name: string, args: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(systemConfigService.get).mockResolvedValue({
-    openRouterToken: 'tok',
-    agentModel: 'test-model',
+  streamChatCompletion.mockReset();
+  vi.mocked(llmSettingsService.clientFor).mockResolvedValue({
+    provider: { id: 'anthropic', label: 'Anthropic' },
+    model: 'test-model',
+    client: { completeJson: vi.fn(), streamChat },
   } as never);
 });
 
@@ -331,18 +343,41 @@ describe('agentService.chat', () => {
     expect(events.find((e) => e.type === 'error')).toBeUndefined();
   });
 
-  it('sem token configurado: evento error amigável', async () => {
-    vi.mocked(systemConfigService.get).mockResolvedValueOnce({
-      openRouterToken: '',
-      agentModel: 'm',
-    } as never);
+  it('pede ao modelo da tarefa agent as mensagens com o system prompt e as tools', async () => {
+    streamChatCompletion.mockResolvedValue({ content: 'ok', toolCalls: [] });
+    const { emit } = collectEvents();
+    await agentService.chat({ messages: [{ role: 'user', content: 'oi' }] }, emit);
+    expect(llmSettingsService.clientFor).toHaveBeenCalledWith('agent');
+    const req = streamChatCompletion.mock.calls[0][0];
+    expect(req.model).toBe('test-model');
+    expect(req.messages[0].role).toBe('system');
+    expect(req.messages[1]).toEqual({ role: 'user', content: 'oi' });
+    expect(req.tools.map((t) => t.name)).toContain('list_categories');
+    expect(req.tools[0]).toEqual({
+      name: expect.any(String),
+      description: expect.any(String),
+      parameters: expect.any(Object),
+    });
+  });
+
+  it('tokens do stream viram eventos token', async () => {
+    streamChatCompletion.mockResolvedValue({ content: 'Olá', toolCalls: [] });
+    const { events, emit } = collectEvents();
+    await agentService.chat({ messages: [{ role: 'user', content: 'oi' }] }, emit);
+    expect(events[0]).toEqual({ type: 'token', content: 'Olá' });
+  });
+
+  it('sem chave do provedor ativo: evento error com o nome do provedor', async () => {
+    vi.mocked(llmSettingsService.clientFor).mockRejectedValueOnce(
+      new MissingApiKeyError('Anthropic'),
+    );
     const { events, emit } = collectEvents();
     await agentService.chat(
       { messages: [{ role: 'user', content: 'oi' }] },
       emit,
     );
     expect(events).toEqual([
-      { type: 'error', message: expect.stringContaining('OpenRouter') },
+      { type: 'error', message: 'Sem chave para Anthropic: salve na tela de Configurações.' },
     ]);
   });
 });
