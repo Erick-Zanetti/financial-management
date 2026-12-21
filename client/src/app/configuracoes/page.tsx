@@ -13,11 +13,12 @@ import {
   FloatingSelectContent,
   FloatingSelectItem,
 } from '@/components/ui/floating-select';
-import { FloatingInput } from '@/components/ui/floating-input';
 import { FloatingTextarea } from '@/components/ui/floating-textarea';
 import { useSettings } from '@/providers/settings-provider';
 import { Language } from '@/lib/translations';
 import { useSystemConfig, useUpdateSystemConfig } from '@/hooks/use-system-config';
+import { useLlmSettings } from '@/hooks/use-llm-settings';
+import { LlmProviderSettings } from '@/components/settings/llm-provider-settings';
 
 export default function ConfiguracoesPage() {
   const { language, currency, setLanguage, setCurrency, t } = useSettings();
@@ -25,14 +26,11 @@ export default function ConfiguracoesPage() {
 
   const { data: systemConfig } = useSystemConfig();
   const updateConfigMutation = useUpdateSystemConfig();
+  const { data: llmSettings } = useLlmSettings();
 
   const [aiEnabled, setAiEnabled] = useState(false);
-  const [openRouterToken, setOpenRouterToken] = useState('');
-  const [tokenTouched, setTokenTouched] = useState(false);
   const [aiCustomPrompt, setAiCustomPrompt] = useState('');
-  const [aiModel, setAiModel] = useState('');
   const [aiOutputLanguage, setAiOutputLanguage] = useState('pt');
-  const [agentModel, setAgentModel] = useState('');
 
   // Re-sync the form whenever the query hands over a new config object (first load and
   // refetch after saving), adjusting state during render instead of in an effect:
@@ -41,33 +39,23 @@ export default function ConfiguracoesPage() {
   if (systemConfig && systemConfig !== syncedConfig) {
     setSyncedConfig(systemConfig);
     setAiEnabled(systemConfig.aiIntegrationEnabled);
-    setOpenRouterToken(systemConfig.openRouterToken);
-    setTokenTouched(false);
     setAiCustomPrompt(systemConfig.aiCustomPrompt);
-    setAiModel(systemConfig.aiModel);
     setAiOutputLanguage(systemConfig.aiOutputLanguage);
-    setAgentModel(systemConfig.agentModel ?? '');
   }
 
-  const handleSaveAiConfig = async () => {
-    if (aiEnabled && tokenTouched && !openRouterToken.trim()) {
-      toast.error(t('openRouterTokenRequired'));
-      return;
-    }
+  const activeProvider = llmSettings?.providers.find((p) => p.id === llmSettings.active.value);
 
-    if (aiEnabled && !aiModel.trim()) {
-      toast.error(t('aiModelRequired'));
+  const handleSaveAiConfig = async () => {
+    if (aiEnabled && activeProvider && !activeProvider.ready) {
+      toast.error(t('aiActiveProviderKeyRequired').replace('{provider}', activeProvider.label));
       return;
     }
 
     try {
       await updateConfigMutation.mutateAsync({
         aiIntegrationEnabled: aiEnabled,
-        ...(tokenTouched ? { openRouterToken } : {}),
         aiCustomPrompt,
-        aiModel,
         aiOutputLanguage,
-        agentModel,
       });
       toast.success(t('aiConfigSaved'));
     } catch {
@@ -117,6 +105,8 @@ export default function ConfiguracoesPage() {
           </CardContent>
         </Card>
 
+        <LlmProviderSettings />
+
         <Card>
           <CardContent className="pt-6 space-y-4">
             <label className="flex items-center gap-3 cursor-pointer">
@@ -131,37 +121,6 @@ export default function ConfiguracoesPage() {
 
             {aiEnabled && (
               <>
-                <FloatingInput
-                  label={t('openRouterToken')}
-                  type={tokenTouched ? 'password' : 'text'}
-                  value={openRouterToken}
-                  onFocus={() => {
-                    if (!tokenTouched) {
-                      setOpenRouterToken('');
-                      setTokenTouched(true);
-                    }
-                  }}
-                  onChange={(e) => setOpenRouterToken(e.target.value)}
-                />
-
-                <FloatingInput
-                  label={t('aiModel')}
-                  placeholder={t('aiModelPlaceholder')}
-                  value={aiModel}
-                  onChange={(e) => setAiModel(e.target.value)}
-                />
-
-                <div>
-                  <FloatingInput
-                    label={t('agentModelLabel')}
-                    value={agentModel}
-                    onChange={(e) => setAgentModel(e.target.value)}
-                  />
-                  <p className="mt-1 px-1 text-xs text-muted-foreground">
-                    {t('agentModelHint')}
-                  </p>
-                </div>
-
                 <FloatingSelect value={aiOutputLanguage} onValueChange={setAiOutputLanguage}>
                   <FloatingSelectTrigger label={t('aiOutputLanguage')}>
                     <FloatingSelectValue />

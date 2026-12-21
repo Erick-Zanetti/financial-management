@@ -5,6 +5,16 @@ interface FetchOptions extends RequestInit {
   params?: Record<string, string | number>;
 }
 
+/** The `message` of an error body from the API, when it sent one. */
+async function readServerMessage(response: Response): Promise<string | null> {
+  try {
+    const body = JSON.parse(await response.text()) as { message?: unknown };
+    return typeof body.message === 'string' && body.message ? body.message : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchApi<T>(baseUrl: string, endpoint: string, options: FetchOptions = {}): Promise<T> {
   const { params, ...fetchOptions } = options;
 
@@ -27,7 +37,8 @@ async function fetchApi<T>(baseUrl: string, endpoint: string, options: FetchOpti
   });
 
   if (!response.ok) {
-    const error = new Error(`API Error: ${response.status} ${response.statusText}`);
+    const serverMessage = await readServerMessage(response);
+    const error = new Error(serverMessage ?? `API Error: ${response.status} ${response.statusText}`);
     (error as Error & { status: number }).status = response.status;
     throw error;
   }
@@ -53,6 +64,9 @@ export function createApiClient(baseUrl: string) {
 
     post: <T>(endpoint: string, data: unknown) =>
       fetchApi<T>(baseUrl, endpoint, { method: 'POST', body: JSON.stringify(data) }),
+
+    put: <T>(endpoint: string, data: unknown) =>
+      fetchApi<T>(baseUrl, endpoint, { method: 'PUT', body: JSON.stringify(data) }),
 
     patch: <T>(endpoint: string, data: unknown) =>
       fetchApi<T>(baseUrl, endpoint, { method: 'PATCH', body: JSON.stringify(data) }),

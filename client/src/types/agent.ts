@@ -1,4 +1,4 @@
-export interface OpenRouterToolCall {
+export interface AgentToolCall {
   id: string;
   type: 'function';
   function: { name: string; arguments: string };
@@ -9,7 +9,7 @@ export type ChatMessage =
   | {
       role: 'assistant';
       content: string | null;
-      tool_calls?: OpenRouterToolCall[];
+      tool_calls?: AgentToolCall[];
     }
   | { role: 'tool'; tool_call_id: string; content: string };
 

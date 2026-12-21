@@ -1,9 +1,9 @@
+import { z } from 'zod';
 import { logger } from '../../config/logger.config';
-import { AppError } from '../../middlewares/error-handler.middleware';
+import { LlmClient } from '../llm/llm.types';
 import { CsvRow, ConsolidatedRow, LlmClassification, CategoryConfig } from './types';
 import { consolidateExpenses } from './preprocessor';
 
-const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const MAX_RETRIES = 3;
 
 const BASE_SYSTEM_PROMPT = `Você é um classificador de transações de cartão de crédito. Para cada transação, classifique em UMA das categorias permitidas. Se o usuário fornecer instruções com regras de categorização, siga estritamente as regras do usuário. Não invente row_ids. Retorne todos os row_ids enviados.`;
@@ -37,7 +37,6 @@ function buildClassificationSchema(categories: CategoryConfig[]) {
 
   return {
     name: 'classifications',
-    strict: true,
     schema: {
       type: 'object',
       properties: {
@@ -78,133 +77,43 @@ function buildUserMessage(rows: ConsolidatedRow[]): string {
   return `Classifique cada transação em uma categoria:\n\n${lines.join('\n')}`;
 }
 
-interface ClassifierConfig {
-  openRouterToken: string;
-  aiModel: string;
+export interface ClassifierConfig {
+  client: LlmClient;
+  model: string;
   customPrompt: string;
   categories: CategoryConfig[];
 }
+
+/** Only the envelope is checked here; each item is checked on its own below. */
+const answerSchema = z.object({
+  classifications: z.array(z.unknown()).optional(),
+});
+
+const itemSchema = z.object({
+  row_id: z.number().int(),
+  category: z.string(),
+});
+
+const formatCost = (costUsd: number | null): string =>
+  costUsd === null ? 'unknown' : `${costUsd.toFixed(4)} USD`;
 
 async function callLlm(
   rows: ConsolidatedRow[],
   config: ClassifierConfig,
 ): Promise<LlmClassification[]> {
-  const systemContent = buildSystemPrompt(config.categories, config.customPrompt);
-  const schema = buildClassificationSchema(config.categories);
-
-  let response: Response;
-  try {
-    response = await fetch(OPENROUTER_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.openRouterToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: config.aiModel,
-        messages: [
-          { role: 'system', content: systemContent },
-          { role: 'user', content: buildUserMessage(rows) },
-        ],
-        max_tokens: 8000,
-        response_format: { type: 'json_schema', json_schema: schema },
-      }),
-    });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    logger.error(`OpenRouter fetch failed: ${msg}`);
-    throw new AppError(502, `AI service connection failed: ${msg}`);
-  }
-
-  if (!response.ok) {
-    const errorBody = await response.text();
-    logger.error(
-      `OpenRouter API error [${response.status}]: ${errorBody.slice(0, 500)}`,
-    );
-
-    if (response.status === 400 && errorBody.includes('json_schema')) {
-      logger.info('Falling back to json_object response format');
-      return callLlmFallback(rows, config);
-    }
-
-    throw new AppError(
-      502,
-      `AI service error [${response.status}]: ${errorBody.slice(0, 200)}`,
-    );
-  }
-
-  const completion = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = completion.choices?.[0]?.message?.content;
-
-  if (!content) {
-    throw new AppError(502, 'AI service returned empty response');
-  }
-
-  let cleanContent = content.trim();
-  if (cleanContent.startsWith('```')) {
-    cleanContent = cleanContent
-      .replace(/^```(?:json)?\n?/, '')
-      .replace(/\n?```$/, '');
-  }
-
-  const parsed = JSON.parse(cleanContent) as {
-    classifications: LlmClassification[];
-  };
-
-  return parsed.classifications || [];
-}
-
-async function callLlmFallback(
-  rows: ConsolidatedRow[],
-  config: ClassifierConfig,
-): Promise<LlmClassification[]> {
-  const systemContent = buildSystemPrompt(config.categories, config.customPrompt);
-
-  const response = await fetch(OPENROUTER_API_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.openRouterToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: config.aiModel,
-      messages: [
-        { role: 'system', content: systemContent },
-        { role: 'user', content: buildUserMessage(rows) },
-      ],
-      max_tokens: 8000,
-      response_format: { type: 'json_object' },
-    }),
+  const { data, costUsd } = await config.client.completeJson({
+    model: config.model,
+    system: buildSystemPrompt(config.categories, config.customPrompt),
+    user: buildUserMessage(rows),
+    jsonSchema: buildClassificationSchema(config.categories),
+    validate: answerSchema,
+    maxTokens: 8000,
   });
-
-  if (!response.ok) {
-    const errorBody = await response.text();
-    throw new AppError(
-      502,
-      `AI service error [${response.status}]: ${errorBody.slice(0, 200)}`,
-    );
-  }
-
-  const completion = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = completion.choices?.[0]?.message?.content;
-  if (!content) throw new AppError(502, 'AI service returned empty response');
-
-  let cleanContent = content.trim();
-  if (cleanContent.startsWith('```')) {
-    cleanContent = cleanContent
-      .replace(/^```(?:json)?\n?/, '')
-      .replace(/\n?```$/, '');
-  }
-
-  const parsed = JSON.parse(cleanContent) as {
-    classifications: LlmClassification[];
-  };
-
-  return parsed.classifications || [];
+  logger.info(`LLM classification cost: ${formatCost(costUsd)}`);
+  return (data.classifications ?? []).flatMap((item) => {
+    const parsed = itemSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 export async function classifyExpenses(

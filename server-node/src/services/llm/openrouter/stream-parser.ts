@@ -1,4 +1,4 @@
-import { OpenRouterToolCall } from './agent.types';
+import { LlmToolCall } from '../llm.types';
 
 export interface StreamDelta {
   content?: string | null;
@@ -64,9 +64,9 @@ export function applyDelta(
 
 export function finishAccumulator(acc: DeltaAccumulator): {
   content: string;
-  toolCalls: OpenRouterToolCall[];
+  toolCalls: LlmToolCall[];
 } {
-  const toolCalls: OpenRouterToolCall[] = [];
+  const toolCalls: LlmToolCall[] = [];
   acc.toolCalls.forEach((tc) => {
     toolCalls.push({
       id: tc.id,

@@ -13,6 +13,7 @@ services:
     environment:
       - NODE_ENV=production
       - MONGODB_URI=mongodb://mongodb-fm:27017/financial-management
+      - SETTINGS_KEY=${SETTINGS_KEY:-}
     depends_on:
       - mongodb-fm
     restart: unless-stopped

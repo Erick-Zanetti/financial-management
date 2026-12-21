@@ -3,6 +3,7 @@ import { aiService } from '../services/ai.service';
 import { buildCategoryConfigs } from '../services/ai/category-mapper';
 import { categoryService } from '../services/category.service';
 import { systemConfigService } from '../services/system-config.service';
+import { llmSettingsService } from '../services/llm-settings/llm-settings.service';
 import { AppError } from '../middlewares/error-handler.middleware';
 
 class AiController {
@@ -16,12 +17,7 @@ class AiController {
     if (!config.aiIntegrationEnabled) {
       throw new AppError(403, 'AI integration is not enabled');
     }
-    if (!config.openRouterToken) {
-      throw new AppError(400, 'OpenRouter token is not configured');
-    }
-    if (!config.aiModel) {
-      throw new AppError(400, 'AI model is not configured');
-    }
+    const llm = await llmSettingsService.clientFor('classification');
 
     const categories = await categoryService.findAiEnabled();
     if (categories.length === 0) {
@@ -40,8 +36,7 @@ class AiController {
     }
 
     const result = await aiService.processFile(req.file.buffer, req.file.mimetype, {
-      openRouterToken: config.openRouterToken,
-      aiModel: config.aiModel,
+      llm: { client: llm.client, model: llm.model },
       aiOutputLanguage: config.aiOutputLanguage || 'pt',
       aiCustomPrompt: config.aiCustomPrompt || '',
       aiCategories: buildCategoryConfigs(categories),

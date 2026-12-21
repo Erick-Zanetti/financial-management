@@ -8,11 +8,8 @@ export interface SystemConfigDocument
 const systemConfigSchema = new Schema<SystemConfigDocument>(
   {
     aiIntegrationEnabled: { type: Boolean, default: false },
-    openRouterToken: { type: String, default: '' },
     aiCustomPrompt: { type: String, default: '' },
-    aiModel: { type: String, default: '' },
     aiOutputLanguage: { type: String, default: 'pt' },
-    agentModel: { type: String, default: '' },
   },
   {
     collection: 'system-config',

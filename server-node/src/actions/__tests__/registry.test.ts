@@ -36,12 +36,12 @@ describe('ActionRegistry', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it('generates OpenAI tool definitions', () => {
+  it('generates provider-neutral tool definitions', () => {
     const registry = new ActionRegistry([echo]);
-    const tools = registry.toOpenAiTools();
+    const tools = registry.toToolDefinitions();
     expect(tools).toHaveLength(1);
-    expect(tools[0].type).toBe('function');
-    expect(tools[0].function.name).toBe('echo');
-    expect(tools[0].function.parameters).toMatchObject({ type: 'object' });
+    expect(tools[0].name).toBe('echo');
+    expect(tools[0].description).toBe(echo.description);
+    expect(tools[0].parameters).toMatchObject({ type: 'object' });
   });
 });

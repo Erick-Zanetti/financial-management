@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppAction } from './action.types';
 import { AppError } from '../middlewares/error-handler.middleware';
+import { LlmToolDefinition } from '../services/llm/llm.types';
 
 // Tool parameters describe what callers send, so use the input side of the
 // schema (fields with defaults stay optional) and the widely supported draft-7.
@@ -10,15 +11,6 @@ export function toJsonSchema(schema: z.ZodTypeAny): Record<string, unknown> {
     io: 'input',
     unrepresentable: 'any',
   }) as Record<string, unknown>;
-}
-
-export interface OpenAiTool {
-  type: 'function';
-  function: {
-    name: string;
-    description: string;
-    parameters: Record<string, unknown>;
-  };
 }
 
 export class ActionRegistry {
@@ -51,14 +43,12 @@ export class ActionRegistry {
     return action.run(parsed.data);
   }
 
-  toOpenAiTools(): OpenAiTool[] {
+  /** The actions as provider-neutral tools; each LLM adapter converts them. */
+  toToolDefinitions(): LlmToolDefinition[] {
     return this.list().map((a) => ({
-      type: 'function' as const,
-      function: {
-        name: a.name,
-        description: a.description,
-        parameters: toJsonSchema(a.inputSchema),
-      },
+      name: a.name,
+      description: a.description,
+      parameters: toJsonSchema(a.inputSchema),
     }));
   }
 }

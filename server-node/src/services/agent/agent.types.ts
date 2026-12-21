@@ -1,18 +1,7 @@
-export interface OpenRouterToolCall {
-  id: string;
-  type: 'function';
-  function: { name: string; arguments: string };
-}
+import { LlmMessage } from '../llm/llm.types';
 
-export type ChatMessage =
-  | { role: 'system'; content: string }
-  | { role: 'user'; content: string }
-  | {
-      role: 'assistant';
-      content: string | null;
-      tool_calls?: OpenRouterToolCall[];
-    }
-  | { role: 'tool'; tool_call_id: string; content: string };
+/** The agent's chat history, in the app's neutral LLM format. */
+export type ChatMessage = LlmMessage;
 
 export interface ScreenContext {
   route: string;

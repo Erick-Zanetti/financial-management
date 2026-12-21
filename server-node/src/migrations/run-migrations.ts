@@ -4,6 +4,7 @@ import { FinancialRelease } from '../models/financial-release.model';
 import { SystemConfig } from '../models/system-config.model';
 import { logger } from '../config/logger.config';
 import { normalizeForMatch } from '../utils/slugify';
+import { migrateLlmSettings } from './llm-settings.migration';
 
 interface LegacyAiCategory {
   slug: string;
@@ -374,13 +375,7 @@ export async function runMigrations(): Promise<void> {
     logger.info('Created default system config');
   }
 
-  const aiModelResult = await SystemConfig.updateMany(
-    { aiModel: { $exists: false } },
-    { $set: { aiModel: '' } },
-  );
-  if (aiModelResult.modifiedCount > 0) {
-    logger.info(`Set aiModel='' on ${aiModelResult.modifiedCount} system configs`);
-  }
+  await migrateLlmSettings();
 
   const aiLangResult = await SystemConfig.updateMany(
     { aiOutputLanguage: { $exists: false } },

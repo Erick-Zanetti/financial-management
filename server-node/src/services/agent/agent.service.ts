@@ -1,14 +1,14 @@
 import { actionRegistry } from '../../actions';
-import { systemConfigService } from '../system-config.service';
 import { logger } from '../../config/logger.config';
-import { streamChatCompletion } from './openrouter-client';
-import { buildSystemPrompt } from './system-prompt';
 import {
-  AgentChatRequest,
-  AgentEvent,
-  ChatMessage,
-  OpenRouterToolCall,
-} from './agent.types';
+  llmSettingsService,
+  ResolvedLlm,
+} from '../llm-settings/llm-settings.service';
+import { collectTurn } from '../llm/chat-turn';
+import { LlmToolCall } from '../llm/llm.types';
+import { AppError } from '../../middlewares/error-handler.middleware';
+import { buildSystemPrompt } from './system-prompt';
+import { AgentChatRequest, AgentEvent, ChatMessage } from './agent.types';
 
 const MAX_TOOL_ITERATIONS = 10;
 const EXECUTED_WRITES_CAP = 200;
@@ -48,13 +48,13 @@ export class AgentService {
     signal?: AbortSignal,
   ): Promise<void> {
     try {
-      const config = await systemConfigService.get();
-      if (!config.openRouterToken || !config.agentModel) {
-        emit({
-          type: 'error',
-          message:
-            'Configure o token OpenRouter e o modelo do agente em Configurações.',
-        });
+      let llm: ResolvedLlm;
+      try {
+        llm = await llmSettingsService.clientFor('agent');
+      } catch (error) {
+        // Missing or unreadable key of the active provider: say what to fix.
+        if (!(error instanceof AppError)) throw error;
+        emit({ type: 'error', message: error.message });
         return;
       }
 
@@ -79,14 +79,15 @@ export class AgentService {
 
       for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
         if (signal?.aborted) return;
-        const { content, toolCalls } = await streamChatCompletion({
-          token: config.openRouterToken,
-          model: config.agentModel,
-          messages,
-          tools: actionRegistry.toOpenAiTools(),
-          onToken: (t) => emit({ type: 'token', content: t }),
-          signal,
-        });
+        const { content, toolCalls } = await collectTurn(
+          llm.client.streamChat({
+            model: llm.model,
+            messages,
+            tools: actionRegistry.toToolDefinitions(),
+            signal,
+          }),
+          (t) => emit({ type: 'token', content: t }),
+        );
 
         const assistantMessage: ChatMessage = {
           role: 'assistant',
@@ -142,7 +143,7 @@ export class AgentService {
   }
 
   private async runTool(
-    tc: OpenRouterToolCall,
+    tc: LlmToolCall,
     emit: (e: AgentEvent) => void,
   ): Promise<ChatMessage> {
     emit({ type: 'tool_start', toolCallId: tc.id, name: tc.function.name });
@@ -170,7 +171,7 @@ export class AgentService {
   }
 
   /** Tool calls de escrita da última mensagem assistant que ainda não têm tool result. */
-  private undecidedWrites(messages: ChatMessage[]): OpenRouterToolCall[] {
+  private undecidedWrites(messages: ChatMessage[]): LlmToolCall[] {
     const last = [...messages]
       .reverse()
       .find(
