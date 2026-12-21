@@ -7,6 +7,8 @@ interface Price {
 
 /** USD per million tokens. */
 const PRICES: Record<string, Price> = {
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.2 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheRead: 0.1 },
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2 },
   'claude-opus-5': { input: 5, output: 25 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1 },

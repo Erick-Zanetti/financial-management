@@ -28,11 +28,11 @@ describe('buildLlmSettingsView', () => {
       ready: false,
       key: { configured: false, source: null, last4: null, updatedAt: null },
       models: {
-        classification: { value: 'claude-sonnet-5-5', source: 'default' },
-        agent: { value: 'claude-sonnet-5-5', source: 'default' },
+        classification: { value: 'claude-sonnet-5-6', source: 'default' },
+        agent: { value: 'claude-sonnet-5-6', source: 'default' },
       },
-      defaults: { classification: 'claude-sonnet-5-5', agent: 'claude-sonnet-5-5' },
-      suggestions: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
+      defaults: { classification: 'claude-sonnet-5-6', agent: 'claude-sonnet-5-6' },
+      suggestions: ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'],
     });
   });
 
@@ -40,7 +40,7 @@ describe('buildLlmSettingsView', () => {
     const view = buildLlmSettingsView(
       {
         activeProvider: 'anthropic',
-        profiles: { anthropic: { models: { agent: 'claude-opus-5-5' } } },
+        profiles: { anthropic: { models: { agent: 'claude-opus-5-6' } } },
         secrets: { anthropic: sealed('ab12') },
         legacySecrets: {},
       },
@@ -56,9 +56,9 @@ describe('buildLlmSettingsView', () => {
       last4: 'ab12',
       updatedAt: '2026-12-21T12:00:00.000Z',
     });
-    expect(anthropic.models.agent).toEqual({ value: 'claude-opus-5-5', source: 'db' });
-    expect(anthropic.models.classification).toEqual({ value: 'claude-sonnet-5-5', source: 'default' });
-    expect(openrouter.models.agent).toEqual({ value: 'anthropic/claude-sonnet-5.5', source: 'default' });
+    expect(anthropic.models.agent).toEqual({ value: 'claude-opus-5-6', source: 'db' });
+    expect(anthropic.models.classification).toEqual({ value: 'claude-sonnet-5-6', source: 'default' });
+    expect(openrouter.models.agent).toEqual({ value: 'anthropic/claude-sonnet-5.6', source: 'default' });
   });
 
   it('chave do env quando não há salva; o env também aponta o ativo', () => {

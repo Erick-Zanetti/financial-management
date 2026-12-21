@@ -15,23 +15,23 @@ describe('registro de provedores', () => {
     expect(LLM_TASKS).toEqual(['classification', 'agent']);
   });
 
-  it('Anthropic: sonnet 5.5 nas duas tarefas e as três sugestões', () => {
+  it('Anthropic: sonnet 5.6 nas duas tarefas e as três sugestões', () => {
     const p = PROVIDER_REGISTRY.anthropic;
     expect(p.label).toBe('Anthropic');
     expect(p.secretName).toBe('ANTHROPIC_API_KEY');
-    expect(p.defaults).toEqual({ classification: 'claude-sonnet-5-5', agent: 'claude-sonnet-5-5' });
-    expect(p.suggestions).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']);
+    expect(p.defaults).toEqual({ classification: 'claude-sonnet-5-6', agent: 'claude-sonnet-5-6' });
+    expect(p.suggestions).toEqual(['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5']);
   });
 
-  it('OpenRouter: sonnet 5.5 nas duas tarefas e lê o token antigo em texto puro', () => {
+  it('OpenRouter: sonnet 5.6 nas duas tarefas e lê o token antigo em texto puro', () => {
     const p = PROVIDER_REGISTRY.openrouter;
     expect(p.label).toBe('OpenRouter');
     expect(p.secretName).toBe('OPENROUTER_API_KEY');
     expect(p.defaults).toEqual({
-      classification: 'anthropic/claude-sonnet-5.5',
-      agent: 'anthropic/claude-sonnet-5.5',
+      classification: 'anthropic/claude-sonnet-5.6',
+      agent: 'anthropic/claude-sonnet-5.6',
     });
-    expect(p.suggestions).toContain('anthropic/claude-sonnet-5.5');
+    expect(p.suggestions).toContain('anthropic/claude-sonnet-5.6');
     expect(p.legacySecretField).toBe('openRouterToken');
   });
 

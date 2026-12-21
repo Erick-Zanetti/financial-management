@@ -29,6 +29,7 @@ const PROVIDER = 'Anthropic';
 const CHAT_MAX_TOKENS = 16000;
 // Without a timeout, a stuck upstream hangs the turn forever.
 const CALL_TIMEOUT_MS = 180000;
+const SCHEMA_FAILED = 'schema_enforcement_failed';
 
 /** The SDK's message stream, as far as streamChat reads it. */
 export interface AnthropicEventStream
@@ -135,6 +136,11 @@ export class AnthropicClient implements LlmClient {
     if (message.stop_reason === 'refusal') throw new LlmRefusalError(PROVIDER);
     if (message.stop_reason === 'max_tokens') {
       throw new LlmInvalidOutputError(PROVIDER, 'resposta cortada em max_tokens');
+    }
+    // Newer models end with this when the output misses the schema; the
+    // installed SDK's StopReason type does not list it yet.
+    if ((message.stop_reason as string) === SCHEMA_FAILED) {
+      throw new LlmInvalidOutputError(PROVIDER, 'resposta fora do schema pedido');
     }
     return {
       data: parseJsonContent(textOf(message), req.validate, PROVIDER),

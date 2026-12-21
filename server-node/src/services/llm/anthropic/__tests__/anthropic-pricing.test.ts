@@ -27,6 +27,8 @@ describe('anthropicCostOf', () => {
   });
 
   it.each([
+    ['claude-opus-5-6', 0.2],
+    ['claude-sonnet-5-6', 0.1],
     ['claude-sonnet-5-5', 0.1],
     ['claude-fable-5-2', 0.2],
     ['claude-fable-5-1', 0.25],
@@ -40,6 +42,15 @@ describe('anthropicCostOf', () => {
     expect(
       anthropicCostOf('claude-fable-5-2', { input_tokens: 1_000_000, output_tokens: 1_000_000 }),
     ).toBeCloseTo(48);
+  });
+
+  it.each([
+    ['claude-opus-5-6', 24],
+    ['claude-sonnet-5-6', 12],
+  ])('cobra o %s por milhão de entrada e saída (total %s)', (model, total) => {
+    expect(
+      anthropicCostOf(model, { input_tokens: 1_000_000, output_tokens: 1_000_000 }),
+    ).toBeCloseTo(total);
   });
 
   it('modelo sem preço: custo desconhecido', () => {
