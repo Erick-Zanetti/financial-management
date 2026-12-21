@@ -109,6 +109,15 @@ describe('AnthropicClient.completeJson', () => {
     );
   });
 
+  it('falha do schema é inválida mesmo com um JSON que passaria na validação', async () => {
+    const create = vi.fn().mockResolvedValue(
+      message({ stop_reason: 'schema_enforcement_failed', content: [{ type: 'text', text: '{"ok":true}' }] }),
+    );
+    const result = new AnthropicClient(KEY, transport({ create })).completeJson(jsonReq);
+    await expect(result).rejects.toBeInstanceOf(LlmInvalidOutputError);
+    await expect(result).rejects.toThrow(/schema/);
+  });
+
   it('chave recusada vira LlmProviderError 401 sem a chave na mensagem', async () => {
     const create = vi.fn().mockRejectedValue(apiError(401, { error: { type: 'authentication_error' } }, `bad ${KEY}`));
     const err = await new AnthropicClient(KEY, transport({ create })).completeJson(jsonReq).catch((e) => e);

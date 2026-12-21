@@ -90,7 +90,7 @@ describe('LlmSettingsService: provedor ativo e perfis', () => {
   it('trocar de provedor e voltar recupera chave e modelos do primeiro', async () => {
     const { service } = setup();
     await service.setKey('anthropic', ANTHROPIC_KEY);
-    await service.updateModels('anthropic', { agent: 'claude-opus-5-5' });
+    await service.updateModels('anthropic', { agent: 'claude-opus-5-6' });
     await service.setKey('openrouter', OPENROUTER_KEY);
     await service.updateModels('openrouter', { classification: 'google/gemini-2.5-flash' });
 
@@ -101,17 +101,17 @@ describe('LlmSettingsService: provedor ativo e perfis', () => {
 
     expect(back.active).toEqual({ value: 'anthropic', source: 'db' });
     expect(back.providers).toEqual(before);
-    expect(back.providers[0].models.agent).toEqual({ value: 'claude-opus-5-5', source: 'db' });
+    expect(back.providers[0].models.agent).toEqual({ value: 'claude-opus-5-6', source: 'db' });
     expect(back.providers[1].models.classification).toEqual({ value: 'google/gemini-2.5-flash', source: 'db' });
   });
 
   it('salvar o perfil de um provedor não toca no outro nem no ativo; null volta ao padrão', async () => {
     const { service } = setup({ initial: { activeProvider: 'openrouter', legacySecrets: { openrouter: OPENROUTER_KEY } } });
-    await service.updateModels('anthropic', { agent: 'claude-haiku-5-5', classification: 'claude-opus-5-5' });
+    await service.updateModels('anthropic', { agent: 'claude-haiku-5-5', classification: 'claude-opus-5-6' });
     const view = await service.updateModels('anthropic', { classification: null });
     expect(view.active.value).toBe('openrouter');
     expect(view.providers[0].models).toEqual({
-      classification: { value: 'claude-sonnet-5-5', source: 'default' },
+      classification: { value: 'claude-sonnet-5-6', source: 'default' },
       agent: { value: 'claude-haiku-5-5', source: 'db' },
     });
     expect(view.providers[1].models.agent.source).toBe('default');
@@ -122,7 +122,7 @@ describe('LlmSettingsService: provedor ativo e perfis', () => {
     await service.updateModels('anthropic', { agent: 'claude-haiku-5-5' });
     const llm = await service.clientFor('agent');
     expect(llm.provider.id).toBe('openrouter');
-    expect(llm.model).toBe('anthropic/claude-sonnet-5.5');
+    expect(llm.model).toBe('anthropic/claude-sonnet-5.6');
     expect(createClient).toHaveBeenCalledWith('openrouter', OPENROUTER_KEY);
   });
 });
@@ -172,7 +172,7 @@ describe('LlmSettingsService.testProvider', () => {
   it('usa o perfil daquele provedor mesmo inativo, com o modelo da primeira tarefa', async () => {
     const { service, createClient, client } = setup({ initial: { activeProvider: 'openrouter', legacySecrets: { openrouter: OPENROUTER_KEY } } });
     await service.setKey('anthropic', ANTHROPIC_KEY);
-    await service.updateModels('anthropic', { classification: 'claude-haiku-5-5', agent: 'claude-opus-5-5' });
+    await service.updateModels('anthropic', { classification: 'claude-haiku-5-5', agent: 'claude-opus-5-6' });
     const res = await service.testProvider('anthropic');
     expect(res).toEqual({ ok: true, provider: 'anthropic', model: 'claude-haiku-5-5', costUsd: 0.0001 });
     expect(createClient).toHaveBeenCalledWith('anthropic', ANTHROPIC_KEY);
@@ -187,7 +187,7 @@ describe('LlmSettingsService.testProvider', () => {
     await service.setKey('anthropic', ANTHROPIC_KEY);
     const res = await service.testProvider('anthropic');
     expect(res.ok).toBe(false);
-    expect(res.model).toBe('claude-sonnet-5-5');
+    expect(res.model).toBe('claude-sonnet-5-6');
     expect(res.error).toContain('…1111');
     expect(JSON.stringify(res)).not.toContain(ANTHROPIC_KEY);
   });
@@ -198,7 +198,7 @@ describe('LlmSettingsService.testProvider', () => {
     expect(res).toEqual({
       ok: false,
       provider: 'anthropic',
-      model: 'claude-sonnet-5-5',
+      model: 'claude-sonnet-5-6',
       error: 'Sem chave para Anthropic: salve na tela de Configurações.',
     });
   });

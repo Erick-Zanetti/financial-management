@@ -39,10 +39,10 @@ export const PROVIDER_REGISTRY: Readonly<Record<ProviderId, ProviderEntry>> = {
     label: 'Anthropic',
     secretName: 'ANTHROPIC_API_KEY',
     defaults: {
-      classification: 'claude-sonnet-5-5',
-      agent: 'claude-sonnet-5-5',
+      classification: 'claude-sonnet-5-6',
+      agent: 'claude-sonnet-5-6',
     },
-    suggestions: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
+    suggestions: ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'],
     create: createAnthropicLlm,
   },
   openrouter: {
@@ -51,11 +51,11 @@ export const PROVIDER_REGISTRY: Readonly<Record<ProviderId, ProviderEntry>> = {
     secretName: 'OPENROUTER_API_KEY',
     legacySecretField: 'openRouterToken',
     defaults: {
-      classification: 'anthropic/claude-sonnet-5.5',
-      agent: 'anthropic/claude-sonnet-5.5',
+      classification: 'anthropic/claude-sonnet-5.6',
+      agent: 'anthropic/claude-sonnet-5.6',
     },
     suggestions: [
-      'anthropic/claude-sonnet-5.5',
+      'anthropic/claude-sonnet-5.6',
       'anthropic/claude-sonnet-4.5',
       'google/gemini-2.5-flash',
     ],

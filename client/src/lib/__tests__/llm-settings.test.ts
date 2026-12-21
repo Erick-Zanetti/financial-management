@@ -15,11 +15,11 @@ const provider = (over: Partial<LlmProviderView> = {}): LlmProviderView => ({
   ready: true,
   key: { configured: true, source: 'db', last4: 'ab12', updatedAt: null },
   models: {
-    classification: { value: 'claude-sonnet-5-5', source: 'default' },
-    agent: { value: 'claude-opus-5-5', source: 'db' },
+    classification: { value: 'claude-sonnet-5-6', source: 'default' },
+    agent: { value: 'claude-opus-5-6', source: 'db' },
   },
-  defaults: { classification: 'claude-sonnet-5-5', agent: 'claude-sonnet-5-5' },
-  suggestions: ['claude-opus-5-5'],
+  defaults: { classification: 'claude-sonnet-5-6', agent: 'claude-sonnet-5-6' },
+  suggestions: ['claude-opus-5-6'],
   ...over,
 });
 
@@ -42,13 +42,13 @@ describe('providerStatus', () => {
 
 describe('initialModelForm', () => {
   it('preenche só o que foi salvo; o resto fica vazio (placeholder mostra o efetivo)', () => {
-    expect(initialModelForm(provider(), tasks)).toEqual({ classification: '', agent: 'claude-opus-5-5' });
+    expect(initialModelForm(provider(), tasks)).toEqual({ classification: '', agent: 'claude-opus-5-6' });
   });
 });
 
 describe('modelsPatch', () => {
   it('nada mudou: patch vazio', () => {
-    expect(modelsPatch(provider(), tasks, { classification: '', agent: 'claude-opus-5-5' })).toEqual({});
+    expect(modelsPatch(provider(), tasks, { classification: '', agent: 'claude-opus-5-6' })).toEqual({});
   });
 
   it('campo novo salva, campo salvo esvaziado vira null, espaços nas pontas saem', () => {
